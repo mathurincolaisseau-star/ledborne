@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LED Bornes">
+<meta name="theme-color" content="#0f0f0f">
+<title>LED Bornes</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #252525;
+  --border: #2e2e2e;
+  --text: #f0f0f0;
+  --muted: #666;
+  --green: #22c55e;
+  --green-bg: #0d2818;
+  --green-border: #166534;
+  --red: #ef4444;
+  --red-bg: #2d0a0a;
+  --red-border: #7f1d1d;
+  --radius: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow-x: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  padding-bottom: calc(80px + var(--safe-bottom));
+}
+
+/* HEADER */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(15,15,15,0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.logo span { color: var(--text); }
+.btn-add {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
+/* GLOBAL BAR */
+.global-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.g-btn {
+  border: none;
+  border-radius: 12px;
+  padding: 14px 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity .15s, transform .1s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.g-btn:active { transform: scale(0.96); opacity: .8; }
+.g-open { background: var(--green); color: #052e16; }
+.g-closed { background: var(--red); color: #450a0a; }
+
+/* CARDS LIST */
+.list {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color .3s;
+}
+.card.is-open { border-color: var(--green-border); }
+.card.is-closed { border-color: var(--red-border); }
+
+/* Card top strip */
+.card-strip {
+  height: 3px;
+  background: var(--border);
+  transition: background .3s;
+}
+.is-open .card-strip { background: var(--green); }
+.is-closed .card-strip { background: var(--red); }
+
+.card-body { padding: 14px 14px 12px; }
+
+/* Card header row */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: background .3s, box-shadow .3s;
+}
+.is-open .dot { background: var(--green); box-shadow: 0 0 7px var(--green); }
+.is-closed .dot { background: var(--red); box-shadow: 0 0 7px var(--red); }
+
+.card-name {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+  min-width: 0;
+  padding: 0;
+}
+.btn-del {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 4px 6px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Fields */
+.fields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+input[type="text"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 15px;
+  padding: 11px 13px;
+  outline: none;
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input[type="text"]:focus { border-color: #555; }
+
+/* Ping */
+.ping-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ping-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ping-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ping-ok { color: var(--green); }
+.ping-err { color: var(--red); }
+
+/* Action buttons */
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.action-btn {
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 20px 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: opacity .15s, transform .1s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.action-btn:active { transform: scale(0.95); opacity: .8; }
+.action-btn .icon { font-size: 24px; line-height: 1; }
+.ab-open {
+  background: var(--green-bg);
+  color: var(--green);
+  border-color: var(--green-border);
+}
+.ab-closed {
+  background: var(--red-bg);
+  color: var(--red);
+  border-color: var(--red-border);
+}
+
+/* Card footer */
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+.state-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.04em;
+}
+.tag-open { background: var(--green-bg); color: var(--green); }
+.tag-closed { background: var(--red-bg); color: var(--red); }
+.tag-none { background: var(--surface2); color: var(--muted); }
+.fb {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Empty / add button */
+.btn-new-card {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  padding: 28px;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-new-card:active { opacity: .7; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Solution Caisse / <span>LED Bornes</span></div>
+  <button class="btn-add" onclick="addBorne()">+ Borne</button>
+</div>
+
+<div class="global-bar">
+  <button class="g-btn g-open" onclick="allOpen()">&#9675; Toutes ouvertes</button>
+  <button class="g-btn g-closed" onclick="allClosed()">&#9632; Toutes fermées</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+
+var bornes = [];
+
+function load() {
+  try { bornes = JSON.parse(localStorage.getItem('sc_led_bornes') || '[]'); } catch(e) { bornes = []; }
+  if (!bornes.length) bornes = [{ id: 1, name: 'Borne 1', ip: '', port: '8080', state: 'none' }];
+  render();
+}
+
+function save() { localStorage.setItem('sc_led_bornes', JSON.stringify(bornes)); }
+
+function addBorne() {
+  bornes.push({ id: Date.now(), name: 'Borne ' + (bornes.length + 1), ip: '', port: '8080', state: 'none' });
+  save(); render();
+}
+
+function delBorne(id) {
+  if (bornes.length <= 1) return;
+  bornes = bornes.filter(function(b){ return b.id !== id; });
+  save(); render();
+}
+
+function updField(id, field, val) {
+  var b = bornes.find(function(b){ return b.id === id; });
+  if (b) { b[field] = val; save(); }
+}
+
+function getBase(id) {
+  var b = bornes.find(function(b){ return b.id === id; });
+  if (!b || !b.ip.trim()) return null;
+  return 'http://' + b.ip.trim() + ':' + (b.port || '8080').trim();
+}
+
+function ping(id) {
+  var base = getBase(id);
+  var el = document.getElementById('ps-' + id);
+  if (!base) { el.textContent = '⚠ IP manquante'; el.className = 'ping-status ping-err'; return; }
+  el.textContent = '…'; el.className = 'ping-status';
+  fetch(base + '/ping', { signal: AbortSignal.timeout(3000) })
+    .then(function(r){ return r.text(); })
+    .then(function(t){
+      el.textContent = t.indexOf('pong') >= 0 ? '● en ligne' : '● ok';
+      el.className = 'ping-status ping-ok';
+    })
+    .catch(function(){
+      el.textContent = '✗ hors ligne';
+      el.className = 'ping-status ping-err';
+    });
+}
+
+function setColor(id, r, g, b, state) {
+  var base = getBase(id);
+  var fb = document.getElementById('fb-' + id);
+  if (!base) { fb.textContent = '⚠ IP manquante'; return; }
+  fb.textContent = 'envoi…';
+  fetch(base + '/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'setColor', value: r + ' ' + g + ' ' + b + ' 255' }),
+    signal: AbortSignal.timeout(4000)
+  })
+  .then(function(res){ return res.json(); })
+  .then(function(){
+    var borne = bornes.find(function(bo){ return bo.id === id; });
+    if (borne) { borne.state = state; save(); }
+    document.getElementById('card-' + id).className = 'card is-' + state;
+    var tag = document.getElementById('tag-' + id);
+    tag.className = 'state-tag tag-' + state;
+    tag.textContent = state === 'open' ? 'ouvert' : 'fermé';
+    fb.textContent = '✓';
+    setTimeout(function(){ fb.textContent = ''; }, 2000);
+  })
+  .catch(function(e){ fb.textContent = '✗ erreur'; });
+}
+
+function allOpen() { bornes.forEach(function(b){ setColor(b.id, 0, 200, 50, 'open'); }); }
+function allClosed() { bornes.forEach(function(b){ setColor(b.id, 220, 30, 30, 'closed'); }); }
+
+function render() {
+  var list = document.getElementById('list');
+  list.innerHTML = '';
+
+  bornes.forEach(function(b) {
+    var card = document.createElement('div');
+    card.className = 'card' + (b.state === 'open' ? ' is-open' : b.state === 'closed' ? ' is-closed' : '');
+    card.id = 'card-' + b.id;
+
+    // Strip
+    var strip = document.createElement('div');
+    strip.className = 'card-strip';
+
+    // Body
+    var body = document.createElement('div');
+    body.className = 'card-body';
+
+    // Head
+    var head = document.createElement('div');
+    head.className = 'card-head';
+    var dot = document.createElement('div');
+    dot.className = 'dot';
+    var nameInp = document.createElement('input');
+    nameInp.type = 'text';
+    nameInp.className = 'card-name';
+    nameInp.value = b.name;
+    nameInp.placeholder = 'Nom';
+    nameInp.addEventListener('input', (function(bid){ return function(){ updField(bid, 'name', this.value); }; })(b.id));
+    var delBtn = document.createElement('button');
+    delBtn.className = 'btn-del';
+    delBtn.textContent = '✕';
+    delBtn.addEventListener('click', (function(bid){ return function(){ delBorne(bid); }; })(b.id));
+    head.appendChild(dot); head.appendChild(nameInp); head.appendChild(delBtn);
+
+    // Fields
+    var fields = document.createElement('div');
+    fields.className = 'fields';
+
+    var ipField = document.createElement('div');
+    ipField.className = 'field';
+    var ipLabel = document.createElement('div');
+    ipLabel.className = 'field-label';
+    ipLabel.textContent = 'Adresse IP du kiosk';
+    var ipInp = document.createElement('input');
+    ipInp.type = 'text';
+    ipInp.placeholder = '192.168.1.100';
+    ipInp.value = b.ip;
+    ipInp.autocomplete = 'off';
+    ipInp.spellcheck = false;
+    ipInp.inputMode = 'decimal';
+    ipInp.addEventListener('input', (function(bid){ return function(){ updField(bid, 'ip', this.value); }; })(b.id));
+    ipField.appendChild(ipLabel); ipField.appendChild(ipInp);
+
+    var portField = document.createElement('div');
+    portField.className = 'field';
+    var portLabel = document.createElement('div');
+    portLabel.className = 'field-label';
+    portLabel.textContent = 'Port';
+    var portInp = document.createElement('input');
+    portInp.type = 'text';
+    portInp.placeholder = '8080';
+    portInp.value = b.port;
+    portInp.inputMode = 'numeric';
+    portInp.autocomplete = 'off';
+    portInp.addEventListener('input', (function(bid){ return function(){ updField(bid, 'port', this.value); }; })(b.id));
+    portField.appendChild(portLabel); portField.appendChild(portInp);
+
+    fields.appendChild(ipField);
+    fields.appendChild(portField);
+
+    // Ping
+    var pingRow = document.createElement('div');
+    pingRow.className = 'ping-row';
+    var pingBtn = document.createElement('button');
+    pingBtn.className = 'ping-btn';
+    pingBtn.textContent = '⚡ Tester';
+    pingBtn.addEventListener('click', (function(bid){ return function(){ ping(bid); }; })(b.id));
+    var pingStatus = document.createElement('div');
+    pingStatus.className = 'ping-status';
+    pingStatus.id = 'ps-' + b.id;
+    pingRow.appendChild(pingBtn); pingRow.appendChild(pingStatus);
+
+    // Actions
+    var actionRow = document.createElement('div');
+    actionRow.className = 'action-row';
+    var openBtn = document.createElement('button');
+    openBtn.className = 'action-btn ab-open';
+    openBtn.innerHTML = '<span class="icon">&#9675;</span>Ouvert';
+    openBtn.addEventListener('click', (function(bid){ return function(){ setColor(bid, 0, 200, 50, 'open'); }; })(b.id));
+    var closedBtn = document.createElement('button');
+    closedBtn.className = 'action-btn ab-closed';
+    closedBtn.innerHTML = '<span class="icon">&#9632;</span>Fermé';
+    closedBtn.addEventListener('click', (function(bid){ return function(){ setColor(bid, 220, 30, 30, 'closed'); }; })(b.id));
+    actionRow.appendChild(openBtn); actionRow.appendChild(closedBtn);
+
+    body.appendChild(head);
+    body.appendChild(fields);
+    body.appendChild(pingRow);
+    body.appendChild(actionRow);
+
+    // Footer
+    var foot = document.createElement('div');
+    foot.className = 'card-foot';
+    var tag = document.createElement('span');
+    tag.id = 'tag-' + b.id;
+    tag.className = 'state-tag ' + (b.state === 'open' ? 'tag-open' : b.state === 'closed' ? 'tag-closed' : 'tag-none');
+    tag.textContent = b.state === 'open' ? 'ouvert' : b.state === 'closed' ? 'fermé' : '—';
+    var fb = document.createElement('span');
+    fb.className = 'fb'; fb.id = 'fb-' + b.id;
+    foot.appendChild(tag); foot.appendChild(fb);
+
+    card.appendChild(strip);
+    card.appendChild(body);
+    card.appendChild(foot);
+    list.appendChild(card);
+  });
+
+  var addBtn = document.createElement('button');
+  addBtn.className = 'btn-new-card';
+  addBtn.textContent = '+ Ajouter une borne';
+  addBtn.addEventListener('click', addBorne);
+  list.appendChild(addBtn);
+}
+
+load();
+</script>
+</body>
+</html>
